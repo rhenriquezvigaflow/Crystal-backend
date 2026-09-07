@@ -167,7 +167,7 @@ Backend:
 Frontend layout/escena:
 
 - `src/assets/positions/*.json`
-- `src/hooks/useScadaLayoutScene.ts`
+- `src/hooks/useScadaMapBundle.ts`
 - `src/scada/lagoonSceneBundle.ts`
 - `src/components/lagoon/ScadaMapPanel.tsx`
 - `src/containers/ScadaOverlay.tsx`

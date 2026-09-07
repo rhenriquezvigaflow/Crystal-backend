@@ -501,5 +501,23 @@ plcs:
         self.assertEqual(pump_target.node_id, "Partir")
         self.assertEqual(dosage_target.logical_tag, "CONTADOR")
         self.assertEqual(dosage_target.node_id, "CONTADOR")
+
+        selector_tags = {
+            "recirculation_pump": "SEL_MAN_P300",
+            "pump_p410": "SEL_MAN_P410",
+            "pump_p420": "SEL_MAN_P420",
+            "pump_p430": "SEL_MAN_P430",
+        }
+        for module_id, expected_tag in selector_tags.items():
+            with self.subTest(module_id=module_id):
+                selector_target = resolve_value_write_target(
+                    "small_sim",
+                    "set_manual_mode",
+                    module_id=module_id,
+                    config_path=config_path,
+                )
+                self.assertEqual(selector_target.data_type, "bool")
+                self.assertEqual(selector_target.logical_tag, expected_tag)
+                self.assertEqual(selector_target.node_id, expected_tag)
 if __name__ == "__main__":
     unittest.main()

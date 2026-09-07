@@ -27,7 +27,11 @@ from app.models.role import ProductType
 from app.repositories.scada_event_repository import ScadaEventRepository
 from app.schemas.scada import ScadaCurrent, ScadaSnapshot
 from app.schemas.scada_event import LastPumpEventsResponse
-from app.security.rbac import extract_user_roles, require_roles
+from app.security.rbac import (
+    extract_user_roles,
+    require_roles,
+    require_small_permission,
+)
 from app.services.scada_query_service import get_history_payload
 from app.services.scada_read_service import get_current, get_last_minute
 from app.services.xlsx_export import XLSX_MEDIA_TYPE, build_xlsx_workbook
@@ -42,6 +46,8 @@ class ProductRouterConfig:
     write_roles: list[str]
     tags: list[str]
     include_tag_write_endpoint: bool = False
+    read_permission: str | None = None
+    write_permission: str | None = None
 
 
 class TagWriteRequest(BaseModel):
@@ -116,10 +122,15 @@ def create_product_router(config: ProductRouterConfig) -> APIRouter:
     product_value = product.value
     logger = get_logger(f"api.{product_value}")
 
+    read_dependency = (
+        require_small_permission(config.read_permission)
+        if config.read_permission
+        else require_roles(config.read_roles)
+    )
     router = APIRouter(
         prefix=f"/{product_value}",
         tags=config.tags,
-        dependencies=[Depends(require_roles(config.read_roles))],
+        dependencies=[Depends(read_dependency)],
     )
 
     @router.get("/lagoons")
@@ -360,7 +371,11 @@ def create_product_router(config: ProductRouterConfig) -> APIRouter:
         return response
 
     if config.include_tag_write_endpoint:
-        write_dependency = require_roles(config.write_roles)
+        write_dependency = (
+            require_small_permission(config.write_permission)
+            if config.write_permission
+            else require_roles(config.write_roles)
+        )
 
         @router.post("/tags/write", status_code=status.HTTP_202_ACCEPTED)
         def prepare_tag_write(

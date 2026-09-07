@@ -101,7 +101,7 @@ Backend:
 Frontend relacionado:
 
 - `crystal-frontend/src/assets/positions/*.json`: escenas visuales.
-- `crystal-frontend/src/hooks/useScadaLayoutScene.ts`.
+- `crystal-frontend/src/hooks/useScadaMapBundle.ts`.
 - `crystal-frontend/src/scada/lagoonSceneBundle.ts`.
 - `crystal-frontend/src/scada/svgRegistry.ts`.
 

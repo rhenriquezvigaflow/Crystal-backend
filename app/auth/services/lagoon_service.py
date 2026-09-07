@@ -67,6 +67,43 @@ def resolve_permitted_product_types(
     return permitted
 
 
+def role_grants_product_permission(
+    user_roles: Iterable[object] | None,
+    product_type: str,
+    permission: str,
+) -> bool:
+    permission = _validate_permission(permission)
+    roles = {role.lower() for role in _normalize_roles(user_roles)}
+    if ROLE_SUPERADMIN.lower() in roles:
+        return True
+
+    if product_type == ProductType.CRYSTAL.value:
+        if permission == PERMISSION_VIEW:
+            return bool(
+                roles.intersection(
+                    {
+                        ROLE_ADMIN_CRYSTAL.lower(),
+                        ROLE_VISUAL_CRYSTAL.lower(),
+                    }
+                )
+            )
+        return ROLE_ADMIN_CRYSTAL.lower() in roles
+
+    if product_type == ProductType.SMALL.value:
+        if permission == PERMISSION_VIEW:
+            return bool(
+                roles.intersection(
+                    {
+                        ROLE_ADMIN_SMALL.lower(),
+                        ROLE_VISUAL_SMALL.lower(),
+                    }
+                )
+            )
+        return ROLE_ADMIN_SMALL.lower() in roles
+
+    return False
+
+
 def _assigned_lagoon_ids(db: Session, user_id: str) -> set[str]:
     rows = db.execute(
         text(
@@ -173,6 +210,7 @@ def ensure_lagoon_access(
     permission: str = PERMISSION_VIEW,
     expected_product_type: ProductType | None = None,
 ) -> Lagoon:
+    _validate_permission(permission)
     canonical_lagoon_id = normalize_lagoon_id(lagoon_id)
     lagoon = get_lagoon_by_id(db=db, lagoon_id=canonical_lagoon_id)
     roles = sorted(_normalize_roles(user_roles))
@@ -204,7 +242,10 @@ def ensure_lagoon_access(
         )
         raise HTTPException(status_code=404, detail="Lagoon not found")
 
-    if lagoon_product in permitted_products:
+    if (
+        lagoon_product in permitted_products
+        and role_grants_product_permission(roles, lagoon_product, permission)
+    ):
         logger.info(
             "[RBAC] user_scope_resolved user_id=%s email=%s lagoon_id=%s requested_lagoon_id=%s lagoon_product=%s permission=%s mode=product_admin roles=%s permitted_products=%s",
             user_id,
@@ -217,9 +258,6 @@ def ensure_lagoon_access(
             permitted_products,
         )
         return lagoon
-
-    if permission not in VALID_PERMISSIONS:
-        raise ValueError(f"Unsupported permission: {permission}")
 
     if not user_has_permission(
         db=db,

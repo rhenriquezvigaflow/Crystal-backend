@@ -20,6 +20,7 @@ from app.routers.scada import router as scada_router
 from app.routers.events import router as scada_events_router
 from app.routers.small.control import router as small_control_router
 from app.routers.small.chemicals import router as small_chemicals_router
+from app.routers.small.schedules import router as small_schedules_router
 from app.modules.crystal.router import router as crystal_product_router
 from app.modules.small.router import router as small_product_router
 
@@ -159,4 +160,5 @@ app.include_router(crystal_product_router)
 app.include_router(small_product_router)
 app.include_router(small_control_router)
 app.include_router(small_chemicals_router)
+app.include_router(small_schedules_router)
 

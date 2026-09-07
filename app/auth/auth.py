@@ -39,6 +39,7 @@ class LoginUser(BaseModel):
     role: str | None = None
     product_type: str | None = None
     product_types: list[str] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
     auth_level: str
 
 

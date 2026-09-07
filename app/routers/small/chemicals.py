@@ -11,7 +11,8 @@ from app.auth.services.lagoon_service import (
 from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models.role import ProductType
-from app.security.rbac import SMALL_READ_ROLES, SMALL_WRITE_ROLES, extract_user_roles, require_roles
+from app.security.rbac import extract_user_roles, require_small_permission
+from app.security.small_permissions import SMALL_OPERATE, SMALL_VIEW
 
 router = APIRouter(prefix="/small", tags=["Small Chemicals"])
 logger = get_logger("api.small.chemicals")
@@ -33,7 +34,7 @@ def _extract_user_id(user: dict) -> str:
 
 
 @router.get("/chemicals")
-def list_chemicals(user: dict = Depends(require_roles(SMALL_READ_ROLES))):
+def list_chemicals(user: dict = Depends(require_small_permission(SMALL_VIEW))):
     user_id = _extract_user_id(user)
     logger.info(
         "[API] endpoint_response_summary endpoint=/api/small/chemicals method=GET user_id=%s items_count=%s",
@@ -50,7 +51,7 @@ def list_chemicals(user: dict = Depends(require_roles(SMALL_READ_ROLES))):
 def insert_chemical(
     payload: ChemicalInsert,
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles(SMALL_WRITE_ROLES)),
+    user: dict = Depends(require_small_permission(SMALL_OPERATE)),
 ):
     user_id = _extract_user_id(user)
     email = str(user.get("email", "-"))
@@ -87,7 +88,7 @@ def delete_chemical(
     lagoon_id: str,
     chemical: str,
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles(SMALL_WRITE_ROLES)),
+    user: dict = Depends(require_small_permission(SMALL_OPERATE)),
 ):
     user_id = _extract_user_id(user)
     email = str(user.get("email", "-"))

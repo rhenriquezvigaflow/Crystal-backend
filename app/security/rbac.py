@@ -18,6 +18,7 @@ from app.auth.services.lagoon_service import (
     VALID_PERMISSIONS,
     get_lagoon_by_id,
     resolve_permitted_product_types,
+    role_grants_product_permission,
     user_has_any_permission,
     user_has_permission,
 )
@@ -26,6 +27,11 @@ from app.db.session import SessionLocal, get_db
 from app.models.role import ProductType
 from app.core.logging import get_logger
 from app.core.config import settings
+from app.security.small_permissions import (
+    ALL_SMALL_PERMISSIONS,
+    has_small_permission,
+    resolve_small_permissions,
+)
 
 logger = get_logger("security.rbac")
 
@@ -119,6 +125,30 @@ def require_roles(roles: list[str]):
             user_payload=user,
             allowed_roles=roles,
         )
+
+    return checker
+
+
+def ensure_small_permission(user_payload: dict, permission: str) -> dict:
+    """Authorize a SMALL capability from signed JWT roles, not client claims."""
+    if permission not in ALL_SMALL_PERMISSIONS:
+        raise ValueError(f"Unsupported SMALL permission: {permission}")
+
+    roles = extract_user_roles(user_payload)
+    if not has_small_permission(roles, permission):
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    user_payload["roles"] = sorted(set(roles))
+    user_payload["permissions"] = resolve_small_permissions(roles)
+    return user_payload
+
+
+def require_small_permission(permission: str):
+    if permission not in ALL_SMALL_PERMISSIONS:
+        raise ValueError(f"Unsupported SMALL permission: {permission}")
+
+    def checker(user: dict = Depends(get_current_user)) -> dict:
+        return ensure_small_permission(user, permission)
 
     return checker
 
@@ -328,7 +358,14 @@ def ensure_websocket_permission(
                     if isinstance(raw_product, ProductType)
                     else str(raw_product)
                 )
-                if lagoon_product in permitted_products:
+                if (
+                    lagoon_product in permitted_products
+                    and role_grants_product_permission(
+                        user_roles,
+                        lagoon_product,
+                        permission,
+                    )
+                ):
                     allowed = True
                     access_mode = "product_admin"
     finally:

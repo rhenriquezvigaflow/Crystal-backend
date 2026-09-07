@@ -11,7 +11,8 @@ from app.auth.services.lagoon_service import (
 from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models.role import ProductType
-from app.security.rbac import SMALL_WRITE_ROLES, extract_user_roles, require_roles
+from app.security.rbac import extract_user_roles, require_small_permission
+from app.security.small_permissions import SMALL_OPERATE
 from app.services.small_control_audit import (
     begin_control_audit,
     complete_control_audit,
@@ -174,7 +175,7 @@ def _execute_audited_value_control(
 def send_control_command(
     cmd: ControlCommand,
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles(SMALL_WRITE_ROLES)),
+    user: dict = Depends(require_small_permission(SMALL_OPERATE)),
 ):
     user_id = _extract_user_id(user)
     email = str(user.get("email", "-"))
@@ -217,7 +218,7 @@ def send_control_command(
 def update_control_command(
     cmd: ControlCommand,
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles(SMALL_WRITE_ROLES)),
+    user: dict = Depends(require_small_permission(SMALL_OPERATE)),
 ):
     user_id = _extract_user_id(user)
     email = str(user.get("email", "-"))
@@ -260,7 +261,7 @@ def update_control_command(
 def write_control_value(
     cmd: ValueControlCommand,
     db: Session = Depends(get_db),
-    user: dict = Depends(require_roles(SMALL_WRITE_ROLES)),
+    user: dict = Depends(require_small_permission(SMALL_OPERATE)),
 ):
     user_id = _extract_user_id(user)
     email = str(user.get("email", "-"))
