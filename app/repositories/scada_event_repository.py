@@ -12,10 +12,10 @@ class ScadaEventRepository:
                 lagoon_id, 
                 tag_id,
                 tag_label,
-                start_local
+                start_utc AS start_local
             FROM vw_scada_last_3_pump_actions
             WHERE lagoon_id = :lagoon_id
-            ORDER BY start_local DESC
+            ORDER BY start_utc DESC
         """)
 
         rows = db.execute(sql, {"lagoon_id": lagoon_id}).fetchall()
@@ -44,10 +44,10 @@ class ScadaEventRepository:
                 lagoon_id,
                 tag_id,
                 tag_label,
-                start_local
+                start_utc AS start_local
             FROM vw_scada_last_3_pump_actions
             WHERE lagoon_id = :lagoon_id
-            ORDER BY start_local DESC
+            ORDER BY start_utc DESC
         """)
 
         rows = db.execute(sql, {"lagoon_id": lagoon_id}).mappings().all()
