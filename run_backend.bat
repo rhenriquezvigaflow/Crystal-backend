@@ -7,18 +7,18 @@ set PYTHON_BIN=%VENV_DIR%\Scripts\python.exe
 cd /d "%BASE_DIR%"
 
 echo ==========================================
-echo  Iniciando FastAPI (Uvicorn)
+echo  Starting FastAPI (Uvicorn)
 echo ==========================================
 echo Base dir: %BASE_DIR%
 echo.
 
 if not exist "%PYTHON_BIN%" (
-  echo No se encontro el interprete del entorno virtual:
+  echo Virtual environment interpreter not found:
   echo %PYTHON_BIN%
   exit /b 1
 )
 
-echo Usando entorno virtual: %VENV_DIR%
+echo Using virtual environment: %VENV_DIR%
 echo.
 
 set PYTHONUTF8=1
@@ -29,4 +29,4 @@ set PYTHONUTF8=1
   --log-level warning
 
 echo.
-echo Uvicorn detenido
+echo Uvicorn stopped

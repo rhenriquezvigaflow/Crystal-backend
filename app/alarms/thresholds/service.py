@@ -92,16 +92,16 @@ class AlarmThresholdService:
             op = ">"
             name = f"{tag_id} max threshold"
             description = (
-                f"Alarma de umbral maximo para {tag_id}. "
-                f"Se activa cuando el valor supera {limit_value}."
+                f"Maximum threshold alarm for {tag_id}. "
+                f"Triggered when the value exceeds {limit_value}."
             )
         elif side == "min":
             code = f"threshold_{tag_id.lower()}_min"
             op = "<"
             name = f"{tag_id} min threshold"
             description = (
-                f"Alarma de umbral minimo para {tag_id}. "
-                f"Se activa cuando el valor cae por debajo de {limit_value}."
+                f"Minimum threshold alarm for {tag_id}. "
+                f"Triggered when the value falls below {limit_value}."
             )
         else:
             raise ValueError(f"Unsupported side '{side}' for tag '{tag_id}'")

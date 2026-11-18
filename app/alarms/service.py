@@ -15,6 +15,7 @@ from app.alarms.models import (
     AlarmDefinition,
     AlarmEvent,
 )
+from app.alarms.presentation import notification_alarm_name, notification_alarm_reason
 from app.alarms.repository import AlarmRepository, deduplicate_rules
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -850,14 +851,20 @@ def _render_notification_message(
     definition: AlarmDefinition,
     transition: AlarmTransition,
 ) -> str:
+    name = notification_alarm_name(
+        definition.name,
+        tag_id=definition.tag_id,
+        lagoon_id=definition.lagoon_id,
+    )
+    reason = notification_alarm_reason(transition.reason)
     return (
-        f"alarma={definition.code} "
-        f"nombre={definition.name} "
-        f"transicion={transition.transition} "
+        f"alarm={definition.code} "
+        f"name={name} "
+        f"transition={transition.transition} "
         f"lagoon_id={transition.lagoon_id} "
         f"tag_id={transition.tag_id} "
-        f"valor={transition.value} "
-        f"motivo={transition.reason}"
+        f"value={transition.value} "
+        f"reason={reason}"
     )
 
 

@@ -28,7 +28,7 @@ logger = get_logger("api.scada.events")
 def _slugify_filename(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", value.strip())
     cleaned = re.sub(r"_+", "_", cleaned).strip("_")
-    return cleaned or "laguna"
+    return cleaned or "lagoon"
 
 
 def _build_events_response(

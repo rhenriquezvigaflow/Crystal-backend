@@ -128,7 +128,11 @@ class ScadaEventRepository:
                     WHEN 0 THEN 'Stopped'
                     WHEN 1 THEN 'Running'
                     WHEN 3 THEN 'Fault'
-                    ELSE COALESCE(NULLIF(estado_nombre, ''), 'Unknown')
+                    ELSE CASE LOWER(TRIM(estado_nombre))
+                        WHEN 'desconocido' THEN 'Unknown'
+                        WHEN 'desconocida' THEN 'Unknown'
+                        ELSE COALESCE(NULLIF(estado_nombre, ''), 'Unknown')
+                    END
                 END AS "State",
                 hora_inicio_planta AS "Plant Start Time",
                 hora_termino_planta AS "Plant End Time",
