@@ -24,7 +24,7 @@ def upsert() -> None:
         if country is None:
             raise RuntimeError("Country AE (United Arab Emirates) was not found.")
         values = {
-            "name": "D11",
+            "name": "Meydan D11 Parcel J",
             "plc_type": "Rockwell",
             "country_id": country.id,
             "timezone": "Asia/Dubai",
