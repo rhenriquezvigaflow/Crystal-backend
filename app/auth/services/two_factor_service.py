@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
-from app.core.logging import get_logger
+from app.core.logging import get_logger, log_auth_event
 from app.models.auth_2fa_challenge import Auth2FAChallenge
 from app.models.user import User
 from app.services.email_service import EmailConfigurationError, EmailService
@@ -131,6 +131,7 @@ def verify_2fa_challenge(
     db: Session,
     challenge_id: uuid.UUID,
     code: str,
+    client_ip: str | None = None,
 ) -> User:
     challenge = (
         db.query(Auth2FAChallenge)
@@ -139,6 +140,10 @@ def verify_2fa_challenge(
     )
     if challenge is None:
         logger.warning("[2FA VERIFY FAIL] challenge_id=%s reason=not_found", challenge_id)
+        log_auth_event(
+            "login_2fa_failed", "failure", auth_method="2fa",
+            client_ip=client_ip, reason="challenge_not_found",
+        )
         raise HTTPException(status_code=400, detail="Invalid 2FA challenge")
 
     now = _now_utc()
@@ -147,6 +152,10 @@ def verify_2fa_challenge(
             "[2FA VERIFY FAIL] user_id=%s challenge_id=%s reason=consumed",
             challenge.user_id,
             challenge.id,
+        )
+        log_auth_event(
+            "login_2fa_failed", "failure", user_id=challenge.user_id,
+            auth_method="2fa", client_ip=client_ip, reason="challenge_consumed",
         )
         raise HTTPException(status_code=400, detail="2FA challenge already used")
 
@@ -157,6 +166,10 @@ def verify_2fa_challenge(
             challenge.user_id,
             challenge.id,
         )
+        log_auth_event(
+            "login_2fa_failed", "failure", user_id=challenge.user_id,
+            auth_method="2fa", client_ip=client_ip, reason="challenge_expired",
+        )
         raise HTTPException(status_code=400, detail="2FA code expired")
 
     if challenge.attempts >= TWO_FACTOR_MAX_ATTEMPTS:
@@ -165,6 +178,10 @@ def verify_2fa_challenge(
             "[2FA VERIFY FAIL] user_id=%s challenge_id=%s reason=max_attempts",
             challenge.user_id,
             challenge.id,
+        )
+        log_auth_event(
+            "login_2fa_failed", "failure", user_id=challenge.user_id,
+            auth_method="2fa", client_ip=client_ip, reason="max_attempts",
         )
         raise HTTPException(status_code=429, detail="Too many 2FA attempts")
 
@@ -184,6 +201,10 @@ def verify_2fa_challenge(
             challenge.id,
             challenge.attempts,
         )
+        log_auth_event(
+            "login_2fa_failed", "failure", user_id=challenge.user_id,
+            auth_method="2fa", client_ip=client_ip, reason="invalid_code",
+        )
         raise HTTPException(status_code=401, detail="Invalid 2FA code")
 
     user = _load_user(db, challenge.user_id)
@@ -193,6 +214,10 @@ def verify_2fa_challenge(
             "[2FA VERIFY FAIL] user_id=%s challenge_id=%s reason=user_unavailable",
             challenge.user_id,
             challenge.id,
+        )
+        log_auth_event(
+            "login_2fa_failed", "failure", user_id=challenge.user_id,
+            auth_method="2fa", client_ip=client_ip, reason="user_unavailable",
         )
         raise HTTPException(status_code=403, detail="Access not allowed")
 

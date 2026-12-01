@@ -8,12 +8,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth.jwt import ACCESS_TOKEN_EXPIRE_MINUTES, create_token
 from app.auth.password import verify_password
-from app.core.logging import get_logger
+from app.core.logging import log_auth_event
 from app.models.role import ProductType
 from app.models.user import User
 from app.security.small_permissions import resolve_small_permissions
-
-logger = get_logger("auth.login")
 
 MAX_FINAL_TOKEN_EXPIRE_MINUTES = 24 * 60
 SMALL_ROLE_NAMES = {"AdminSmall", "VisualSmall"}
@@ -120,29 +118,36 @@ def _effective_token_expiry(expires_delta: timedelta | None = None) -> timedelta
     return timedelta(minutes=minutes)
 
 
-def authenticate_user(db: Session, email: str, password: str) -> User:
+def authenticate_user(
+    db: Session,
+    email: str,
+    password: str,
+    *,
+    client_ip: str | None = None,
+) -> User:
     query = db.query(User)
     if hasattr(query, "options"):
         query = query.options(joinedload(User.roles))
 
     user = query.filter(User.email == email).first()
     if not user:
-        logger.warning("[LOGIN FAIL] email=%s reason=user_not_found", email)
+        log_auth_event(
+            "login_failed", "failure", email=email,
+            client_ip=client_ip, reason="user_not_found",
+        )
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     if not user.is_active:
-        logger.warning(
-            "[LOGIN FAIL] email=%s user_id=%s reason=user_disabled",
-            email,
-            user.id,
+        log_auth_event(
+            "login_failed", "failure", user_id=user.id, email=email,
+            client_ip=client_ip, reason="user_disabled",
         )
         raise HTTPException(status_code=403, detail="User disabled")
 
     if not verify_password(password, user.password_hash):
-        logger.warning(
-            "[LOGIN FAIL] email=%s user_id=%s reason=invalid_password",
-            email,
-            user.id,
+        log_auth_event(
+            "login_failed", "failure", user_id=user.id, email=email,
+            client_ip=client_ip, reason="invalid_password",
         )
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
@@ -157,10 +162,9 @@ def build_login_response(
 ) -> dict[str, Any]:
     user_roles = extract_user_roles(user)
     if not user_roles:
-        logger.warning(
-            "[LOGIN FAIL] email=%s user_id=%s reason=no_roles_assigned",
-            user.email,
-            user.id,
+        log_auth_event(
+            "login_failed", "failure", user_id=user.id, email=user.email,
+            reason="no_roles_assigned",
         )
         raise HTTPException(status_code=403, detail="User has no assigned roles")
 

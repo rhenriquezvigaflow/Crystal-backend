@@ -19,12 +19,11 @@ from app.auth.services.two_factor_service import (
     create_2fa_challenge,
     verify_2fa_challenge,
 )
-from app.core.logging import get_logger
+from app.core.logging import log_auth_event
 from app.db.session import get_db
 from app.services.email_service import EmailService
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
-logger = get_logger("auth.login")
 
 
 class LoginRequest(BaseModel):
@@ -84,12 +83,13 @@ def login(
     db: Session = Depends(get_db),
     email_service: EmailService = Depends(get_email_service),
 ):
+    client_ip = request.client.host if request.client else None
     user = authenticate_user(
         db=db,
         email=str(payload.email),
         password=payload.password,
+        client_ip=client_ip,
     )
-    client_ip = request.client.host if request.client else "-"
 
     if user_requires_small_2fa(user):
         challenge = create_2fa_challenge(
@@ -97,12 +97,13 @@ def login(
             user=user,
             email_service=email_service,
         )
-        logger.info(
-            "[LOGIN 2FA REQUIRED] user_id=%s email=%s challenge_id=%s ip=%s",
-            user.id,
-            user.email,
-            challenge.id,
-            client_ip,
+        log_auth_event(
+            "login_2fa_required",
+            "challenge_issued",
+            user_id=user.id,
+            email=user.email,
+            auth_method="2fa",
+            client_ip=client_ip,
         )
         return {
             "requires_2fa": True,
@@ -111,12 +112,13 @@ def login(
         }
 
     response = build_login_response(user, auth_level="password")
-    logger.info(
-        "[LOGIN OK] user_id=%s email=%s roles=%s auth_level=password ip=%s",
-        response["user"]["id"],
-        response["user"]["email"],
-        response["user"]["roles"],
-        client_ip,
+    log_auth_event(
+        "login_succeeded",
+        "success",
+        user_id=response["user"]["id"],
+        email=response["user"]["email"],
+        auth_method="password",
+        client_ip=client_ip,
     )
     return response
 
@@ -127,22 +129,24 @@ def verify_2fa(
     request: Request,
     db: Session = Depends(get_db),
 ):
+    client_ip = request.client.host if request.client else None
     user = verify_2fa_challenge(
         db=db,
         challenge_id=payload.challenge_id,
         code=payload.code,
+        client_ip=client_ip,
     )
     response = build_login_response(
         user,
         auth_level="2fa",
         expires_delta=timedelta(hours=24),
     )
-    client_ip = request.client.host if request.client else "-"
-    logger.info(
-        "[LOGIN OK] user_id=%s email=%s roles=%s auth_level=2fa ip=%s",
-        response["user"]["id"],
-        response["user"]["email"],
-        response["user"]["roles"],
-        client_ip,
+    log_auth_event(
+        "login_succeeded",
+        "success",
+        user_id=response["user"]["id"],
+        email=response["user"]["email"],
+        auth_method="2fa",
+        client_ip=client_ip,
     )
     return response

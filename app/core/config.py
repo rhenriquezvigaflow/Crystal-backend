@@ -96,6 +96,8 @@ class Settings(BaseSettings):
         description="SQLAlchemy pool recycle interval in seconds",
     )
     LOG_LEVEL: str = "INFO"
+    AUTH_EVENT_LOG_FILE_PATH: str = "logs/eventos_autenticacion.jsonl"
+    AUTH_EVENT_LOG_BACKUP_COUNT: int = Field(default=31, ge=0)
     PROXY_HEADERS_ENABLED: bool = Field(
         default=True,
         description="Honor X-Forwarded-* headers from trusted reverse proxies",

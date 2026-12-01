@@ -62,7 +62,19 @@ DATABASE_URL=postgresql://user:pass@host:5432/dbname
 COLLECTOR_API_KEY=tu-clave-segura-del-collector
 JWT_SECRET_KEY=una-clave-larga-y-segura
 LOG_LEVEL=INFO
+AUTH_EVENT_LOG_FILE_PATH=logs/eventos_autenticacion.jsonl
+AUTH_EVENT_LOG_BACKUP_COUNT=31
 ```
+
+Los eventos de autenticacion se guardan como JSON Lines: una fila JSON por
+evento, con timestamp UTC, categoria, evento, resultado, usuario/correo,
+metodo, IP cuando esta disponible y motivo de fallo. Incluye login exitoso,
+login fallido y desafio 2FA emitido. La ruta relativa se resuelve desde la
+carpeta `crystal-backend`; el valor predeterminado es
+`crystal-backend/logs/eventos_autenticacion.jsonl`. El archivo rota diariamente
+y conserva 31 archivos diarios por defecto. Restringe el acceso porque los registros
+contienen correos e IP. El cambio requiere reiniciar el backend y solo registra
+eventos nuevos, no reconstruye actividad anterior.
 
 Para email:
 
@@ -218,6 +230,8 @@ WebSocket:
 
 ## Notas Operativas
 
+- Los eventos estructurados de autenticacion se escriben en
+  `logs/eventos_autenticacion.jsonl`.
 - Las notificaciones se despachan siempre post-commit.
 - Solo las aperturas (`OPEN`) generan jobs de notificacion automaticos.
 - `webhook` sigue simulado; no hay POST HTTP real.
